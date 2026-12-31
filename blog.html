@@ -86,3 +86,106 @@ function makeBold(txt){
 }
 function renderPosts(){
   document.getElementById('posts').innerHTML='';
+  const urlParams = new URLSearchParams(location.search);
+  const wanted = urlParams.get('post') || location.hash.replace('#','');
+  const isSingle = wanted !== '';
+  const toShow = isSingle ? allFiltered : allFiltered.slice(0, visibleCount);
+  for(const p of toShow){
+    const slug = slugify(p.title);
+    const postLink = 'https://unclejeffconcept.com.ng/blog.html?post=' + slug;
+    const waLink = 'https://wa.me/?text=' + encodeURIComponent('Read this from Build Smart Naija Blog: ' + p.title + ' ' + postLink);
+    const fbLink = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(postLink);
+    let displayBody = p.body;
+    let readMoreBtn = '';
+    if(!isSingle && p.body.length > 350){
+      displayBody = p.body.slice(0,350) + '...';
+      readMoreBtn = '<br><a class="read-btn" href="blog.html?post='+slug+'">Read More</a>';
+    }
+    let cleanBody = makeBold(displayBody).split('\n').join('<br>');
+    const div=document.createElement('div');
+    div.className='card';
+    div.innerHTML='<div class="cat-badge">'+p.category+'</div><h2>'+p.title+'</h2><div class="date">'+p.date+'</div>'+(p.image?'<img loading="lazy" src="'+p.image+'">':'')+'<div class="body">'+cleanBody+'</div>'+readMoreBtn+'<br><a class="share-btn" href="'+waLink+'" target="_blank">Share on WhatsApp</a> <a class="share-btn" style="background:#1877F2" href="'+fbLink+'" target="_blank">Share on Facebook</a> <a class="share-btn" style="background:#0A1F44" href="#" onclick="navigator.clipboard.writeText(\''+postLink+'\');alert(\'Link copied! Now paste it anywhere - Instagram, TikTok, Email\');return false;">Copy Link</a>';
+    document.getElementById('posts').appendChild(div);
+  }
+  if(document.getElementById('posts').innerHTML===''){
+    document.getElementById('posts').innerHTML='<p>No post in this category yet. <a href="blog.html">See all posts</a></p>';
+  }
+  const btn = document.getElementById('loadMoreBtn');
+  if(!isSingle && visibleCount < allFiltered.length){
+    btn.style.display='block';
+  } else {
+    btn.style.display='none';
+  }
+}
+function loadMore(){
+  visibleCount += 6;
+  renderPosts();
+}
+async function load(){
+  visibleCount = 6;
+  document.getElementById('posts').innerHTML='';
+  document.getElementById('loadMoreBtn').style.display='none';
+  document.getElementById('showAll').style.display='none';
+  document.getElementById('loading').style.display='block';
+  document.getElementById('loading').innerHTML='Loading posts...';
+  try{
+    const listRes = await fetch('posts.json');
+    const files = await listRes.json();
+    document.getElementById('loading').style.display='none';
+    if(!Array.isArray(files) || files.length===0){
+      document.getElementById('posts').innerHTML='<p>No posts yet.</p>';
+      return;
+    }
+    const urlParams = new URLSearchParams(location.search);
+    const wanted = urlParams.get('post') || location.hash.replace('#','');
+    const wantedCat = urlParams.get('cat') || '';
+    const isSingle = wanted !== '';
+    if(isSingle || wantedCat !== '') document.getElementById('showAll').style.display='block';
+    let allPosts = [];
+    for(const fname of files){
+      const r = await fetch('posts/' + fname);
+      const text = await r.text();
+      let title = fname.replace('.md','');
+      let date = '';
+      let image = '';
+      let category = 'Building';
+      let body = text;
+      if(text.startsWith('---')){
+        const end = text.indexOf('---',3);
+        const fm = text.slice(3,end);
+        body = text.slice(end+3).trim();
+        fm.split('\n').forEach(line=>{
+          const p = line.split(':');
+          const k = p[0].trim();
+          const val = p.slice(1).join(':').trim().replace(/^"|"$/g,'');
+          if(k==='title') title=val;
+          if(k==='date') date=val;
+          if(k==='image') image=val;
+          if(k==='category') category=val;
+        });
+      }
+      allPosts.push({fname,title,date,image,category,body});
+    }
+    const sortBy = document.getElementById('sortSelect') ? document.getElementById('sortSelect').value : 'newest';
+    function toDate(d){ var t = new Date(String(d||'').trim()); return isNaN(t) ? new Date(0) : t; }
+    if(sortBy==='newest'){ allPosts.sort((a,b)=> toDate(b.date) - toDate(a.date)); }
+    if(sortBy==='oldest'){ allPosts.sort((a,b)=> toDate(a.date) - toDate(b.date)); }
+    if(sortBy==='az'){ allPosts.sort((a,b)=> a.title.localeCompare(b.title)); }
+    if(sortBy==='za'){ allPosts.sort((a,b)=> b.title.localeCompare(a.title)); }
+    allFiltered = [];
+    for(const p of allPosts){
+      const slug = slugify(p.title);
+      if(isSingle && slug !== wanted) continue;
+      if(wantedCat !== '' && p.category.toLowerCase().indexOf(wantedCat.toLowerCase()) === -1) continue;
+      allFiltered.push(p);
+    }
+    renderPosts();
+    window.scrollTo(0,0);
+  }catch(e){
+    document.getElementById('loading').innerHTML='Could not load posts. Please refresh.';
+  }
+}
+load();
+</script>
+</body>
+</html>
