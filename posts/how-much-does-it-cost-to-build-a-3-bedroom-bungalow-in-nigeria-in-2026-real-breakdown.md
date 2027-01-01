@@ -2,10 +2,8 @@
 title: HOW MUCH DOES IT COST TO BUILD A 3-BEDROOM BUNGALOW IN NIGERIA IN 2026? (REAL BREAKDOWN)
 date: 2026-12-28
 category: Building
-image: ''
+image: /images/uploads/1000830544.jpg
 ---
-
-HOW MUCH DOES IT COST TO BUILD A 3-BEDROOM BUNGALOW IN NIGERIA IN 2026?
 
 This is the question people ask me on WhatsApp every week.
 
